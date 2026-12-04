@@ -37,7 +37,6 @@ import {
   parseMobileResourceTargetJson,
   saveMobileResourceAs,
   type MobileResourceTarget,
-  type MobileResourceTransferHooks,
 } from "../lib/mobile-attachments";
 import { localizeUntitledMemoTitle, useMobileLocale, getMobileCatalog, formatMobileCopy, type MobileLocale } from "../lib/mobile-locale";
 import {
@@ -607,9 +606,17 @@ export const MemoDetailModal = ({
     updateMutation,
   });
 
-  const downloadResource = useCallback(async (target: MobileResourceTarget, hooks?: MobileResourceTransferHooks) => {
+  const downloadResource = useCallback(async (target: MobileResourceTarget) => {
     if (!client) throw new Error(getMobileCatalog(resolvedLocale).mobile.common.resourceUnavailable);
-    await openMobileResource(client, target, { baseUrl, token: session?.token }, hooks);
+    try {
+      await openMobileResource(client, target, { baseUrl, token: session?.token });
+    } catch (error) {
+      Alert.alert(
+        getMobileCatalog(resolvedLocale).mobile.memoDetail.openResourceFailed,
+        error instanceof Error ? error.message : getMobileCatalog(resolvedLocale).mobile.common.tryAgainLater
+      );
+      throw error;
+    }
   }, [baseUrl, client, resolvedLocale, session?.token]);
   const handleViewerNotebookSelect = useCallback((nextNotebookId: string) => {
     setViewerNotebookPickerOpen(false);
@@ -639,9 +646,9 @@ export const MemoDetailModal = ({
     }
   };
 
-  const saveResourceAs = useCallback(async (target: MobileResourceTarget, hooks?: MobileResourceTransferHooks) => {
+  const saveResourceAs = useCallback(async (target: MobileResourceTarget) => {
     if (!client) throw new Error(getMobileCatalog(resolvedLocale).mobile.common.resourceUnavailable);
-    const result = await saveMobileResourceAs(client, target, { baseUrl, token: session?.token }, hooks);
+    const result = await saveMobileResourceAs(client, target, { baseUrl, token: session?.token });
     if (result.kind === "saf") {
       Alert.alert(
         getMobileCatalog(resolvedLocale).mobile.common.downloaded,

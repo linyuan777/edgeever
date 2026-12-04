@@ -20,10 +20,7 @@ import {
   type ResourceRow,
   type ResourceStatsRow,
 } from "./resource-service";
-import {
-  getResourceUploadStatus as getResourceUploadStatusService,
-  type initiateResourceUpload as initiateResourceUploadService,
-} from "./resource-upload-service";
+import type { initiateResourceUpload as initiateResourceUploadService } from "./resource-upload-service";
 import { getAuditActor, getWorkspaceId, requireAnyScopes, requireScopes } from "./request-auth";
 import {
   assertNotebookAccess,
@@ -63,7 +60,6 @@ type ResourceRouteDependencies = {
     includeDeleted?: boolean,
   ) => Promise<ResourceRow | null>;
   initiateResourceUpload: typeof initiateResourceUploadService;
-  getResourceUploadStatus?: typeof getResourceUploadStatusService;
   uploadResourcePart: (
     context: AppContext,
     uploadId: string,
@@ -303,25 +299,6 @@ export const registerResourceRoutes = (
         byteSize,
       });
       return context.json({ upload }, 201);
-    } catch (error) {
-      return appErrorResponse(context, error);
-    }
-  });
-
-  app.get("/api/v1/resource-uploads/:id", async (context) => {
-    const denied = requireAnyScopes(context, ["write:memos"], ["write:resources"]);
-    if (denied) return denied;
-    try {
-      await assertUploadMemoAccess(
-        context,
-        context.req.param("id"),
-        await resolveRequestNotebookAccess(context),
-        "inspect a resource upload for this memo",
-      );
-      const readStatus = dependencies.getResourceUploadStatus ?? getResourceUploadStatusService;
-      const upload = await readStatus(context, context.req.param("id"));
-      context.header("Cache-Control", "no-store");
-      return context.json({ upload });
     } catch (error) {
       return appErrorResponse(context, error);
     }
